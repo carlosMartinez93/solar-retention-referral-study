@@ -24,13 +24,32 @@ COLUMN_MAP = {
 
 def main() -> None:
     df = pd.read_csv(RAW / "telco_customer_churn.csv")
-    # TODO(carlos): TotalCharges is a string with 11 blanks (tenure == 0).
-    #   Decide: drop, or fill with 0 and document why. Do NOT silently coerce.
-    # TODO(carlos): keep only COLUMN_MAP keys, rename, map Yes/No -> 1/0,
-    #   rescale fees by USD_TO_BRL_FEE_FACTOR.
-    # TODO(carlos): add assertions: n_rows == 7043, churn rate ~ 0.265, unique ids.
-    raise NotImplementedError
-    # df.to_parquet(PROCESSED / "customers.parquet", index=False)
+    # Fill missing TotalCharges with 0, since tenure == 0 means no charges yet
+    df["TotalCharges"] = pd.to_numeric(df["TotalCharges"], errors="coerce")
+    df = df.fillna({"TotalCharges": 0}) # fill with 0, since tenure == 0 means no charges yet
+
+    # Drop columns that don't have a defensible analogy to solar subscription context
+    df = df.rename(columns=COLUMN_MAP)
+    df = df[list(COLUMN_MAP.values())]
+
+    # Rescale fees to BRL, and convert Yes/No columns to 1/0
+    df["monthly_fee_brl"] = df["monthly_fee_brl"] * USD_TO_BRL_FEE_FACTOR
+    df["total_billed_brl"] = df["total_billed_brl"] * USD_TO_BRL_FEE_FACTOR
+    df["digital_billing"] = df["digital_billing"].map({"Yes": 1, "No": 0})
+    df["has_partner"] = df["has_partner"].map({"Yes": 1, "No": 0})
+    df["has_dependents"] = df["has_dependents"].map({"Yes": 1, "No": 0})
+    df["has_support_plan"] = df["has_support_plan"].map({"Yes": 1, "No internet service": 0,"No": 0})
+    df["senior_citizen"] = df["senior_citizen"].map({0: 0, 1: 1})  # keep as is, but make explicit
+    df["churned"] = df["churned"].map({"Yes": 1, "No": 0})
+
+    # Save to parquet for faster loading in notebooks
+    assert df.shape[0] == 7043, f"Expected 7043 rows, got {df.shape[0]}"
+    assert df.isna().sum().sum() == 0, f"Expected no missing values, got {df.isna().sum().sum()}"
+    assert df["customer_id"].nunique() == 7043, f"Expected 7043 unique customer IDs, got {df['customer_id'].nunique()}"
+    assert abs(df["churned"].mean() - 0.265) < 0.01, f"Expected churn rate ~0.265, got {df['churned'].mean()}"
+
+    # Save the adapted dataset to parquet for faster loading in notebooks
+    df.to_parquet(PROCESSED / "customers.parquet", index=False)
 
 if __name__ == "__main__":
     main()
