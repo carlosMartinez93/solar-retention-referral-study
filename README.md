@@ -20,19 +20,50 @@ A distributed-generation company sells solar energy by subscription (a discount 
 Column mapping: see `COLUMN_MAP` in `src/solar_study/data_adapt.py`. Columns with no defensible analogy (streaming, phone lines) were dropped.
 
 ## Approach
-<!-- TODO: one paragraph per notebook: the method and why it was chosen -->
+| Notebook | Question | Method |
+|---|---|---|
+| [01 Churn propensity](notebooks/01_churn_propensity.ipynb) | Who is likely to cancel? | Logistic regression (interpretable baseline) vs. random forest; stratified hold-out, AUC, lift by decile, permutation importance |
+| [02 A/B test](notebooks/02_ab_test_referral_reward.ipynb) | R$ 30 or R$ 50 per referral? | Sample size, sample ratio mismatch check, two-proportion z-test, confidence interval, incremental cost, power by simulation |
+| [03 Cohort retention](notebooks/03_cohort_retention.ipynb) | How does retention evolve? | Cohort matrix with right censoring, retention by contract term |
+| [04 Referral program](notebooks/04_referral_program.ipynb) | Are referred customers worth more? Is there fraud? | Acquisition cost, cumulative margin, rule-based fraud detection with precision and recall |
 
 ## Results
-<!-- TODO: 3–5 key numbers. For simulated notebooks, report whether the method RECOVERED the planted effect, not "findings". -->
+**Churn propensity** (Telco data, 20% hold-out)
+- AUC: 0.832 (logistic regression), 0.845 (random forest).
+- The 20% highest-risk customers hold 48% of all cancellations (logistic regression).
+
+![Confusion matrix](reports/figures/01_confusion_matrix.png)
+
+**Referral reward A/B test** (simulated)
+- Conversion without flagged invites: 10.4% (R$ 30) vs. 12.2% (R$ 50); difference 1.8 points, 95% CI 0.3 to 3.3, p = 0.019.
+- The test is underpowered for its own design (power about 0.76, target 0.80).
+- Each *extra* customer from the R$ 50 offer costs about R$ 332. Decision: do not scale yet; run a controlled pilot with stop rules.
+
+**Cohort retention** (simulated)
+- 12-month retention: 57% month-to-month, 83% one year, 95% two years.
+- No cohort effect was simulated; differences between cohorts are noise.
+
+![Cohort heatmap](reports/figures/03_cohort_heatmap.png)
+
+**Referral program** (simulated)
+- Retention in the 12th month: 83% referred vs. 73% non-referred, but cumulative 12-month margin is close (R$ 624 vs. R$ 601).
+- Acquisition cost per legitimate referred customer: R$ 76 (R$ 30 offer) and R$ 129 (R$ 50 offer).
+- Blocking on *same device and same address* catches 74% of fraud with 96% precision.
+
+Simulated results show whether each method recovers what was planted. They are not findings about a real business.
 
 ## Limitations
 - Telco is a snapshot: `tenure` plus churn in the last month. There are no signup dates and no monthly history, so the cohort analysis uses a **simulated** panel.
 - The A/B test effect was **planted** in the simulation; the notebook demonstrates design, power and decision-making, not a business result.
 - US telecom data is used as a proxy for a Brazilian energy subscription business.
-<!-- TODO: complete -->
+- Contribution margin (30%) and the currency rescaling factor are assumptions.
+- The models were evaluated on a single random split; there is no time-based validation.
 
 ## What I would do with real data
-<!-- TODO: billing event log, survival analysis, holdout group for the retention campaign, uplift model -->
+- Build monthly history from billing events and validate the model on later months (out of time).
+- Use survival analysis to model *when* customers cancel, not only whether.
+- Keep a holdout group in retention campaigns and, later, model uplift.
+- Next in this study: customer segmentation and a dashboard.
 
 ## How to reproduce
 Linux/macOS (with `make`):
