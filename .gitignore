@@ -6,3 +6,5 @@ data/processed/*
 !data/raw/.gitkeep
 !data/processed/.gitkeep
 .env
+
+*.egg-info/
