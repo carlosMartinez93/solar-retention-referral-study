@@ -37,3 +37,10 @@ FRAUD_SELF_REFERRAL_RATE = 0.03
 def rng(offset: int = 0) -> np.random.Generator:
     """Return a seeded generator; use a different offset per independent process."""
     return np.random.default_rng(SEED + offset)
+
+# --- Synthetic referrals and monthly panel ----------------------------------
+MONTHLY_CHURN_HAZARD = {"Month-to-month": 0.045, "One year": 0.012, "Two year": 0.004}
+REFERRED_HAZARD_MULTIPLIER = 0.7  # planted: referred customers churn less
+# Signals used by the fraud rules: probability of being True (fraud vs. legitimate)
+P_SAME_DEVICE = {"fraud": 0.80, "legit": 0.01}
+P_SAME_ADDRESS = {"fraud": 0.90, "legit": 0.12}
